@@ -34,9 +34,16 @@ công cụ gỡ lỗi (Tauri release, `webContentsDebuggingEnabled: false`). Gi�
 (localStorage) trên máy, trong `index.html` đóng gói (`DEFAULT_GATEWAY_URL`, `KNOWN_GATEWAYS`: không ghi IP nội bộ vào đây)
 và lộ qua lưu lượng mạng (DNS, kết nối TCP); bảo vệ thật sự là xác thực của AI Gateway, TLS, tường lửa / VPN.
 
-**Phóng to trên Windows**: nút **Cỡ hiển thị** (80% đến 200%) ở cuối thanh bên trái, phím Ctrl + / Ctrl - / Ctrl 0, Ctrl +
-lăn chuột (`src/services/appZoom.js`, `Webview.setZoom`, quyền `core:webview:allow-set-webview-zoom` trong
-`src-tauri/capabilities/default.json`). Mức phóng to được ghi nhớ trên máy. Bản Web dùng phóng to của trình duyệt.
+**Cỡ chữ và phóng to trên Windows**: hai nút ở cuối thanh bên trái của AI Chat/Work và cuối danh sách hội thoại của
+Trao đổi trực tuyến (`src/components/ZoomControl.jsx`, `src/services/appZoom.js`):
+- **Cỡ chữ** (85% đến 175%): chỉ phóng chữ, khung và biểu tượng giữ nguyên, giống cỡ chữ hệ thống trên Android. Phím
+  Ctrl Shift + / Ctrl Shift - / Ctrl Shift 0, Ctrl Shift + lăn chuột. Cách làm: biến CSS `--font-scale` trên `<html>`, các
+  cỡ `text-xs` ... `text-4xl`, `text-[9px]` ... `text-[15px]` và `prose` nhân với biến này (`src/index.css`). Cỡ chữ viết
+  thẳng mới (vd. `text-[14px]`) phải thêm vào danh sách đó, nếu không sẽ không đổi theo.
+- **Cỡ hiển thị** (80% đến 200%): phóng cả giao diện. Phím Ctrl + / Ctrl - / Ctrl 0, Ctrl + lăn chuột (`Webview.setZoom`,
+  quyền `core:webview:allow-set-webview-zoom` trong `src-tauri/capabilities/default.json`).
+
+Hai mức được ghi nhớ trên máy. Bản Web dùng phóng to của trình duyệt; Android / iOS theo cỡ chữ của hệ điều hành.
 
 ## Lệnh
 

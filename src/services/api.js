@@ -683,9 +683,11 @@ export const iThunderAPI = {
   // Mô hình LLM chọn được trong khung AI Chat/Work, đọc động từ Máy chủ AI (Ollama /api/tags)
   // { models: [{ name, runtime, runtime_name, family, parameter_size, quantization, context_length, size_gb, capabilities, loaded }],
   //   runtimes, default_model, default_runtime } - gửi lại aimodel + runtime cho /api/chat/rag-stream
-  getModels: async () => {
+  // Mặc định chỉ có mô hình vai trò của mình được dùng (allowed); { all: true } trả cả mô hình On-Clouds bị ẩn (allowed=false)
+  // cho Trao đổi trực tuyến, nơi danh sách theo vai trò cao nhất của nhóm (conversation.ai.onclouds)
+  getModels: async ({ all = false } = {}) => {
     try {
-      const response = await fetch(`${gatewayUrl()}/api/models`, {
+      const response = await fetch(`${gatewayUrl()}/api/models${all ? '?all=true' : ''}`, {
         method: "GET",
         headers: getAuthHeaders()
       });

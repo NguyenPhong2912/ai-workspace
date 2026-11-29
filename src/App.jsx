@@ -19,6 +19,7 @@ import StoreIntroCard from './workspace/StoreIntroCard';
 import ChatMessages from './workspace/ChatMessages';
 import Composer from './workspace/Composer';
 import RightSidebar from './workspace/RightSidebar';
+import { parseModelKey } from './components/modelCatalog';
 import GetCodeScreen from './auth/GetCodeScreen';
 import RegisterScreen from './auth/RegisterScreen';
 import LoginScreen from './auth/LoginScreen';
@@ -202,24 +203,11 @@ export default function App() {
     localStorage.setItem('tara_runtime', selectedRuntime);
   }, [selectedModel, selectedRuntime]);
 
-  const modelKey = (runtime, name) => `${runtime}::${name}`;
   const selectModel = (key) => {
-    const [runtime, ...name] = key.split('::');
+    const { runtime, name } = parseModelKey(key);
     setSelectedRuntime(runtime);
-    setSelectedModel(name.join('::'));
+    setSelectedModel(name);
   };
-  const modelLabel = (model) => {
-    const known = window.TARA_CONFIG?.MODEL_LIST?.[model.name];
-    const cloud = model.location === 'onclouds' ? '☁ On-Clouds' : null;
-    const info = [model.parameter_size, cloud, model.loaded ? '● sẵn sàng' : null].filter(Boolean).join(' · ');
-    return known ? `${known}${cloud ? ` · ${cloud}` : ''}${model.loaded ? ' · ● sẵn sàng' : ''}` : `${model.name}${info ? ` (${info})` : ''}`;
-  };
-  const modelGroups = chatModels.reduce((groups, model) => {
-    const group = groups.find(g => g.runtime === model.runtime);
-    if (group) group.models.push(model);
-    else groups.push({ runtime: model.runtime, name: model.runtime_name, models: [model] });
-    return groups;
-  }, []);
 
   // Quyền Quản trị Định danh do Backend đọc lại từ OpenLDAP: quyết định có hiện mục "Quản trị Định danh" ở LeftSidebar
   const [identityPermissions, setIdentityPermissions] = useState([]);
@@ -1242,8 +1230,8 @@ export default function App() {
       <main className="flex-1 min-w-0 h-app flex flex-col justify-between bg-app">
         <ChatHeader
           activeCollection={activeCollection} chatModels={chatModels}
-          focusStorePicker={focusStorePicker} isLeftSidebarOpen={isLeftSidebarOpen} modelGroups={modelGroups} modelKey={modelKey}
-          modelLabel={modelLabel} orgInfo={orgInfo} refreshChatModels={refreshChatModels} selectedModel={selectedModel}
+          focusStorePicker={focusStorePicker} isLeftSidebarOpen={isLeftSidebarOpen}
+          orgInfo={orgInfo} refreshChatModels={refreshChatModels} selectedModel={selectedModel}
           selectedRuntime={selectedRuntime} selectModel={selectModel} setIsLeftSidebarOpen={setIsLeftSidebarOpen}
           setTheme={setTheme} theme={theme} workspaceOrgName={workspaceOrgName} />
 

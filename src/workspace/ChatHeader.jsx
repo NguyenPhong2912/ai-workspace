@@ -4,8 +4,10 @@ import {
   Sun, Moon, Sparkles, Menu, Building2
 } from 'lucide-react';
 import { storeScopeLabel, storeDescription, storeIconOf } from './constants';
+import ModelOptions from '../components/ModelOptions';
+import { modelKey } from '../components/modelCatalog';
 
-export default function ChatHeader({ activeCollection, chatModels, focusStorePicker, isLeftSidebarOpen, modelGroups, modelKey, modelLabel, orgInfo, refreshChatModels, selectedModel, selectedRuntime, selectModel, setIsLeftSidebarOpen, setTheme, theme, workspaceOrgName }) {
+export default function ChatHeader({ activeCollection, chatModels, focusStorePicker, isLeftSidebarOpen, orgInfo, refreshChatModels, selectedModel, selectedRuntime, selectModel, setIsLeftSidebarOpen, setTheme, theme, workspaceOrgName }) {
   const ActiveStoreIcon = storeIconOf(activeCollection);
   return (
     <header className="h-14 border-b border-line bg-panel px-3 sm:px-4 flex items-center justify-between gap-2 shrink-0">
@@ -59,17 +61,7 @@ export default function ChatHeader({ activeCollection, chatModels, focusStorePic
           className="bg-elevated border border-line text-xs rounded-lg px-2 sm:px-2.5 py-1.5 text-fg focus:outline-none font-medium cursor-pointer max-w-[9.5rem] sm:max-w-[320px]"
         >
           {chatModels.length === 0 && <option value={modelKey(selectedRuntime, selectedModel)}>{selectedModel}</option>}
-          {modelGroups.length === 1
-            ? modelGroups[0].models.map(model => (
-                <option key={modelKey(model.runtime, model.name)} value={modelKey(model.runtime, model.name)}>{modelLabel(model)}</option>
-              ))
-            : modelGroups.map(group => (
-                <optgroup key={group.runtime} label={group.name}>
-                  {group.models.map(model => (
-                    <option key={modelKey(model.runtime, model.name)} value={modelKey(model.runtime, model.name)}>{modelLabel(model)}</option>
-                  ))}
-                </optgroup>
-              ))}
+          <ModelOptions models={chatModels} />
         </select>
 
       </div>
