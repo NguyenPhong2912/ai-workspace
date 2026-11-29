@@ -6,7 +6,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Loader2, MessagesSquare, Plus, Search } from 'lucide-react';
-import { commAPI } from '../services/api';
+import iThunderAPI, { commAPI } from '../services/api';
 import { useComm } from '../comm/commContext';
 import { Button, Notice, inputCls } from './identity/shared';
 import { Avatar } from './comm/shared';
@@ -14,6 +14,7 @@ import { conversationTitle, formatShortTime, newClientId } from './comm/utils';
 import ChatPane from './comm/ChatPane';
 import MembersDialog from './comm/MembersDialog';
 import NewConversationDialog from './comm/NewConversationDialog';
+import ZoomControl from '../components/ZoomControl';
 
 // Trang Trao đổi trực tuyến (Text Chat): người dùng ↔ người dùng, ↔ nhóm, ↔ Trợ lý AI.
 // Mọi tin nhắn, thành viên, tệp đính kèm nằm trên Backend (PostgreSQL); trang chỉ giữ trong bộ nhớ và tải lại
@@ -52,6 +53,7 @@ export default function CommManager() {
   const [filter, setFilter] = useState('');
   const [showNew, setShowNew] = useState(false);
   const [showMembers, setShowMembers] = useState(false);
+  const [aiModels, setAiModels] = useState(null);     // mọi mô hình của Máy chủ AI (all=true), lọc theo vai trò cao nhất của nhóm
 
   const activeRef = useRef(activeId);
   const lastReadRef = useRef({});
@@ -98,6 +100,19 @@ export default function CommManager() {
     });
     if (res?.status !== 'SUCCESS') setNotice({ type: 'error', text: res?.detail || 'Không tải được tin nhắn.' });
   }, []);
+
+  // Danh mục mô hình cho ô "Trợ lý AI dùng": tải một lần khi mở trang, làm mới khi người dùng mở ô chọn (đệm 60 giây phía máy chủ)
+  const loadAiModels = useCallback(async () => {
+    const res = await iThunderAPI.getModels({ all: true });
+    if (res?.status === 'SUCCESS' && Array.isArray(res.models)) setAiModels(res.models);
+  }, []);
+
+  const changeAiModel = async ({ model, runtime }) => {
+    const convId = activeId;
+    const res = await commAPI.updateConversation(convId, { model, runtime });
+    if (res?.status === 'SUCCESS') setDetail(d => (d?.id === convId ? res.conversation : d));
+    else setNotice({ type: 'error', text: res?.detail || 'Không đổi được mô hình của Trợ lý AI.' });
+  };
 
   // ------------------------------------------------------------------ cập nhật trạng thái theo tin nhắn / sự kiện
   const upsertMessage = useCallback((msg) => {
@@ -185,6 +200,7 @@ export default function CommManager() {
   // ------------------------------------------------------------------ khởi động: quyền, danh sách, nhận khung từ /ws/comm dùng chung
   useEffect(() => subscribe((f) => handlerRef.current(f)), [subscribe]);
   useEffect(() => { if (info?.allowed) loadConversations(); }, [info, loadConversations]);
+  useEffect(() => { if (info?.allowed && info.assistant_available) loadAiModels(); }, [info, loadAiModels]);
   useEffect(() => { if (infoError) setNotice({ type: 'error', text: infoError }); }, [infoError]);
 
   useEffect(() => {
@@ -224,8 +240,9 @@ export default function CommManager() {
     setReplyTo(null);
     const frame = {
       conversation_id: convId, content, client_msg_id: clientId, reply_to: reply, attachments: attachments.map(a => a.id),
-      aimodel: localStorage.getItem('tara_model') || undefined, runtime: localStorage.getItem('tara_runtime') || undefined,
     };
+    // AI Platform cũ (chưa có mô hình theo hội thoại): gửi kèm mô hình của AI Chat/Work như trước
+    if (!detail?.ai) Object.assign(frame, { aimodel: localStorage.getItem('tara_model') || undefined, runtime: localStorage.getItem('tara_runtime') || undefined });
     let message = null, error = null;
     const viaSocket = request({ type: 'send', ...frame });
     if (viaSocket) {
@@ -338,6 +355,8 @@ export default function CommManager() {
                 </li>
               ))}
             </ul>
+            {/* Ứng dụng Windows: cỡ chữ / cỡ hiển thị ngay trong Trao đổi trực tuyến (như thanh bên AI Chat/Work) */}
+            <ZoomControl className="px-4 py-2.5 border-t border-line" />
           </aside>
 
           {detail && detail.id === activeId ? (
@@ -348,7 +367,8 @@ export default function CommManager() {
               onSend={(data) => sendMessage(data)} onRetry={(msg) => sendMessage(msg, msg)} onEdit={editMessage} onDelete={deleteMessage}
               onUpload={(file) => commAPI.uploadAttachment(activeId, file)} onDownload={downloadAttachment}
               onTyping={() => send({ type: 'typing', conversation_id: activeId })}
-              callsAllowed={!!info.calls?.allowed} inCall={!!call && call.phase !== 'ended'} onCall={startCall} />
+              callsAllowed={!!info.calls?.allowed} inCall={!!call && call.phase !== 'ended'} onCall={startCall}
+              aiModels={aiModels} onAiModelChange={changeAiModel} onRefreshAiModels={loadAiModels} />
           ) : (
             <div className={`${activeId ? 'flex' : 'hidden md:flex'} flex-1 items-center justify-center text-xs text-fg-subtle`}>
               {activeId ? <span className="flex items-center gap-2"><Loader2 size={14} className="animate-spin" /> Đang mở hội thoại...</span>

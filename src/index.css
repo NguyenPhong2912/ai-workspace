@@ -85,6 +85,32 @@
   --color-fg-subtle: var(--text-subtle);
 }
 
+/* --- CỠ CHỮ (nút "Cỡ chữ" của ứng dụng Windows, src/services/appZoom.js) ---
+   Chỉ phóng to / thu nhỏ chữ, khung và biểu tượng giữ nguyên, giống cỡ chữ hệ thống trên Android (WebView textZoom).
+   --font-scale đặt trên <html>; mặc định 1. Các cỡ chữ của Tailwind (text-xs ... text-4xl, kể cả biến thể sm:) đọc biến
+   --text-*, các cỡ viết thẳng text-[11px]... và prose được nhân với --font-scale ở các quy tắc ngoài @layer bên dưới. */
+:root { --font-scale: 1; }
+@theme {
+  --text-xs: calc(0.75rem * var(--font-scale));
+  --text-sm: calc(0.875rem * var(--font-scale));
+  --text-base: calc(1rem * var(--font-scale));
+  --text-lg: calc(1.125rem * var(--font-scale));
+  --text-xl: calc(1.25rem * var(--font-scale));
+  --text-2xl: calc(1.5rem * var(--font-scale));
+  --text-3xl: calc(1.875rem * var(--font-scale));
+  --text-4xl: calc(2.25rem * var(--font-scale));
+}
+body { font-size: calc(1rem * var(--font-scale)); }
+/* prose trước, text-[Npx] sau: PROSE (answerFormat.js) dùng "prose prose-sm text-[13px]" và cỡ 13px phải thắng */
+.prose { font-size: calc(1rem * var(--font-scale)); }
+.prose-sm { font-size: calc(0.875rem * var(--font-scale)); }
+.text-\[9px\] { font-size: calc(9px * var(--font-scale)); }
+.text-\[10px\] { font-size: calc(10px * var(--font-scale)); }
+.text-\[11px\] { font-size: calc(11px * var(--font-scale)); }
+.text-\[12px\] { font-size: calc(12px * var(--font-scale)); }
+.text-\[13px\] { font-size: calc(13px * var(--font-scale)); }
+.text-\[15px\] { font-size: calc(15px * var(--font-scale)); }
+
 body {
   background-color: var(--bg-workspace);
   color: var(--text-main);

@@ -10,6 +10,7 @@ import { LocationChip, AnswerFooter } from '../../components/AnswerMeta';
 import { PROSE } from '../../components/answerFormat';
 import { AlertCircle, ArrowLeft, Bot, Check, CheckCheck, Clock, FileText, Loader2, Paperclip, Pencil, Phone, PhoneMissed, Reply, RotateCw, Send, Trash2, Users, Video, X } from 'lucide-react';
 import { Avatar } from './shared';
+import AiModelPicker from './AiModelPicker';
 import { KIND_INFO, conversationTitle, formatDay, formatShortTime, formatSize } from './utils';
 
 // Khung trò chuyện của một hội thoại: tin nhắn (Markdown, không nhận HTML thô), trả lời/sửa/xóa tin của mình,
@@ -143,7 +144,7 @@ function MessageBubble({ msg, mine, showSender, replied, seen, aiConversation, o
   );
 }
 
-function Composer({ conversation, limits, assistantAvailable, onSend, onUpload, onTyping }) {
+function Composer({ conversation, limits, assistantAvailable, onSend, onUpload, onTyping, aiModels, onAiModelChange, onRefreshAiModels }) {
   const [text, setText] = useState('');
   const [files, setFiles] = useState([]);       // tệp đã tải lên máy chủ, chờ gửi kèm
   const [uploading, setUploading] = useState(0);
@@ -206,12 +207,14 @@ function Composer({ conversation, limits, assistantAvailable, onSend, onUpload, 
         <button type="button" onClick={submit} disabled={(!text.trim() && files.length === 0) || uploading > 0} aria-label="Gửi"
           className="p-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white disabled:opacity-40 shrink-0"><Send size={16} /></button>
       </div>
+      {assistantAvailable && <AiModelPicker conversation={conversation} models={aiModels} onChange={onAiModelChange} onRefresh={onRefreshAiModels} />}
     </div>
   );
 }
 
 export default function ChatPane({ conversation, me, thread, aiStream, typingNames, status, limits, assistantAvailable, replyTo, setReplyTo,
-  onBack, onOpenMembers, onLoadOlder, onSend, onRetry, onEdit, onDelete, onUpload, onDownload, onTyping, callsAllowed, inCall, onCall }) {
+  onBack, onOpenMembers, onLoadOlder, onSend, onRetry, onEdit, onDelete, onUpload, onDownload, onTyping, callsAllowed, inCall, onCall,
+  aiModels, onAiModelChange, onRefreshAiModels }) {
   const scrollRef = useRef(null);
   const nearBottom = useRef(true);
   const prevHeight = useRef(null);
@@ -335,7 +338,8 @@ export default function ChatPane({ conversation, me, thread, aiStream, typingNam
         </div>
       )}
       <Composer conversation={conversation} limits={limits} assistantAvailable={assistantAvailable}
-        onSend={onSend} onUpload={onUpload} onTyping={onTyping} />
+        onSend={onSend} onUpload={onUpload} onTyping={onTyping}
+        aiModels={aiModels} onAiModelChange={onAiModelChange} onRefreshAiModels={onRefreshAiModels} />
     </section>
   );
 }
