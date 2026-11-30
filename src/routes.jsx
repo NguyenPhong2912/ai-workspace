@@ -11,6 +11,7 @@ import AnalyticsDashboard from './pages/AnalyticsDashboard'; // Trang phụ th�
 import IdentityManager from './pages/IdentityManager'; // Trang phụ Quản trị Định danh (OpenLDAP)
 import McpManager from './pages/McpManager'; // Trang phụ Tích hợp MCP (MCP Server /api/mcp và MCP Server bên ngoài)
 import CommManager from './pages/CommManager'; // Trang phụ Trao đổi trực tuyến (Text Chat người dùng/nhóm/Trợ lý AI)
+import ArchiveManager from './pages/comm/ArchiveManager'; // Lưu trữ nhóm đã kết thúc (Quản trị viên, chỉ đọc)
 import HistoryManager from './pages/HistoryManager'; // Trang phụ Lịch sử Làm việc (phiên hội thoại trên các Kho Tri thức)
 import CommProvider from './comm/CommProvider'; // Kết nối /ws/comm dùng chung: cuộc gọi đến đổ chuông ở mọi trang
 
@@ -86,6 +87,16 @@ export default function AppRoutes() {
         element={
           <ProtectedRoute>
             <CommManager />
+          </ProtectedRoute>
+        }
+      />
+
+      {/* 6b. Lưu trữ nhóm đã kết thúc: chỉ Quản trị viên Tổ chức, chỉ đọc (AI Platform kiểm tra quyền, trả 403 cho vai trò khác) */}
+      <Route
+        path="/comm/archive"
+        element={
+          <ProtectedRoute>
+            <ArchiveManager />
           </ProtectedRoute>
         }
       />

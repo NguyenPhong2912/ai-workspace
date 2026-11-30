@@ -5,7 +5,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, Loader2, MessagesSquare, Plus, Search } from 'lucide-react';
+import { Archive, ArrowLeft, Loader2, MessagesSquare, Plus, Search } from 'lucide-react';
 import iThunderAPI, { commAPI } from '../services/api';
 import { useComm } from '../comm/commContext';
 import { Button, Notice, inputCls } from './identity/shared';
@@ -81,11 +81,11 @@ export default function CommManager() {
     if (activeRef.current !== id) return;
     if (res?.status === 'SUCCESS') { setDetail(res.conversation); return; }
     setDetail(null);
-    if (res?.httpStatus === 404) {
+    if (res?.httpStatus === 404 || res?.httpStatus === 410) {   // 410: nhóm đã kết thúc
       setConversations(cs => cs?.filter(c => c.id !== id) ?? cs);
       openConversation(null);
     }
-    setNotice({ type: 'error', text: res?.detail || 'Không mở được hội thoại.' });
+    setNotice({ type: res?.httpStatus === 410 ? 'info' : 'error', text: res?.detail || 'Không mở được hội thoại.' });
   }, [openConversation]);
 
   const loadMessages = useCallback(async (id, before) => {
@@ -305,8 +305,14 @@ export default function CommManager() {
         <MessagesSquare size={16} className="text-fg-muted" />
         <span className="text-sm font-bold uppercase tracking-wider text-fg truncate">Trao đổi trực tuyến</span>
         <span className="hidden md:inline text-xs text-fg-muted truncate">Người dùng · Nhóm · Trợ lý AI</span>
+        {info?.can_view_archive && (
+          <button onClick={() => navigate('/comm/archive')} title="Nhóm đã kết thúc: xem nguyên trạng, chỉ đọc (Quản trị viên)"
+            className="ml-auto inline-flex items-center gap-1.5 px-2 py-1 rounded-lg text-[11px] font-semibold text-fg-muted hover:text-fg-strong hover:bg-hover">
+            <Archive size={13} /><span className="hidden sm:inline">Lưu trữ nhóm</span>
+          </button>
+        )}
         {info?.allowed && (
-          <span className="ml-auto inline-flex items-center gap-1.5 text-[11px] text-fg-muted" role="status">
+          <span className={`${info?.can_view_archive ? '' : 'ml-auto '}inline-flex items-center gap-1.5 text-[11px] text-fg-muted`} role="status">
             <span className={`w-2 h-2 rounded-full ${chip.cls}`} />{chip.label}
           </span>
         )}
@@ -385,6 +391,10 @@ export default function CommManager() {
       {showMembers && detail && (
         <MembersDialog conversation={detail} me={me} storages={info.storages} onClose={() => setShowMembers(false)}
           onChanged={() => { loadDetail(detail.id); loadConversations(); }}
+          onEnded={() => {
+            setShowMembers(false); setConversations(cs => cs?.filter(c => c.id !== detail.id) ?? cs); openConversation(null);
+            setNotice({ type: 'success', text: 'Đã kết thúc nhóm. Lịch sử trao đổi được lưu nguyên trạng, chỉ Quản trị viên Tổ chức xem được.' });
+          }}
           onLeft={() => { setShowMembers(false); setConversations(cs => cs?.filter(c => c.id !== detail.id) ?? cs); openConversation(null); }} />
       )}
     </div>

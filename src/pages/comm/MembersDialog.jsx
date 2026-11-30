@@ -4,16 +4,17 @@
  */
 
 import React, { useState } from 'react';
-import { Crown, LogOut, Save, UserMinus, UserPlus } from 'lucide-react';
+import { Crown, FileDown, Flag, LogOut, Save, UserMinus, UserPlus } from 'lucide-react';
 import { commAPI } from '../../services/api';
 import { Button, Field, Modal, Notice, inputCls } from '../identity/shared';
 import { Avatar, UserPicker } from './shared';
-import { conversationTitle } from './utils';
+import { conversationTitle, saveBlob } from './utils';
 
-// Thông tin hội thoại: thành viên (online, quyền quản lý), thêm/bớt thành viên, đổi tên/kho Trợ lý AI, rời hội thoại.
+// Thông tin hội thoại: thành viên (online, quyền quản lý), thêm/bớt thành viên, đổi tên/kho Trợ lý AI, xuất lịch sử ra DOCX,
+// kết thúc nhóm (người quản lý nhóm), rời hội thoại.
 // Backend kiểm tra lại mọi quyền; nhóm gắn OpenLDAP chỉ đồng bộ thành viên theo memberUid.
 
-export default function MembersDialog({ conversation, me, storages, onClose, onLeft, onChanged }) {
+export default function MembersDialog({ conversation, me, storages, onClose, onLeft, onChanged, onEnded }) {
   const isOwner = conversation.member_role === 'owner';
   const editable = conversation.kind !== 'direct';
   const manualMembers = editable && !conversation.ldap_unit;
@@ -45,6 +46,23 @@ export default function MembersDialog({ conversation, me, storages, onClose, onL
   const remove = (m) => {
     if (!window.confirm(`Mời ${m.user_name} ra khỏi hội thoại?`)) return;
     run(`rm-${m.user_id}`, () => commAPI.removeMember(conversation.id, m.user_id), `Đã mời ${m.user_name} ra khỏi hội thoại.`);
+  };
+  const exportDocx = async () => {
+    setBusy('export');
+    const res = await commAPI.exportConversation(conversation.id);
+    setBusy('');
+    if (res?.status === 'SUCCESS') { saveBlob(res.blob, res.filename); setNotice({ type: 'success', text: `Đã xuất ${res.filename}.` }); }
+    else setNotice({ type: 'error', text: res?.detail || 'Không xuất được lịch sử hội thoại.' });
+  };
+  const endGroup = async () => {
+    if (!window.confirm('Kết thúc nhóm này?\n\n- Mọi thành viên (kể cả bạn) sẽ không còn thấy nhóm, không gửi, sửa, xóa được tin nhắn.\n'
+      + '- Toàn bộ lịch sử trao đổi được lưu nguyên trạng trong CSDL; chỉ Quản trị viên Tổ chức xem được.\n'
+      + '- Không mở lại được nhóm. Nếu cần, hãy bấm Xuất DOCX trước khi kết thúc.')) return;
+    setBusy('end');
+    const res = await commAPI.endConversation(conversation.id);
+    setBusy('');
+    if (res?.status === 'SUCCESS') onEnded();
+    else setNotice({ type: 'error', text: res?.detail || 'Không kết thúc được nhóm.' });
   };
   const leave = async () => {
     if (!window.confirm('Rời hội thoại này? Bạn sẽ không đọc được tin nhắn mới.')) return;
@@ -104,11 +122,23 @@ export default function MembersDialog({ conversation, me, storages, onClose, onL
         </Field>
       )}
 
-      {editable && (
-        <div className="flex justify-between items-center pt-1 border-t border-line">
-          <span className="text-[10px] text-fg-subtle">{isOwner && conversation.members.length > 1 ? 'Khi bạn rời, quyền quản lý chuyển cho thành viên khác.' : ''}</span>
-          <Button variant="ghostDanger" icon={LogOut} busy={busy === 'leave'} onClick={leave}>Rời hội thoại</Button>
-        </div>
+      <div className="flex flex-wrap justify-between items-center gap-2 pt-1 border-t border-line">
+        <Button icon={FileDown} busy={busy === 'export'} onClick={exportDocx} title="Tải lịch sử trao đổi về máy thành tệp Word (.docx)">Xuất DOCX</Button>
+        {editable && (
+          <span className="flex flex-wrap items-center gap-2">
+            {isOwner && conversation.kind === 'group' && (
+              <Button variant="ghostDanger" icon={Flag} busy={busy === 'end'} onClick={endGroup}
+                title="Đóng nhóm: lịch sử lưu nguyên trạng, chỉ Quản trị viên Tổ chức xem được">Kết thúc nhóm</Button>
+            )}
+            <Button variant="ghostDanger" icon={LogOut} busy={busy === 'leave'} onClick={leave}>Rời hội thoại</Button>
+          </span>
+        )}
+      </div>
+      {editable && isOwner && (
+        <span className="text-[10px] text-fg-subtle">
+          {conversation.members.length > 1 ? 'Khi bạn rời, quyền quản lý chuyển cho thành viên khác. ' : ''}
+          {conversation.kind === 'group' ? 'Kết thúc nhóm: lịch sử giữ nguyên trong CSDL, chỉ Quản trị viên Tổ chức xem được, không ai sửa hay xóa được.' : ''}
+        </span>
       )}
     </Modal>
   );

@@ -976,8 +976,24 @@ const commRequest = async (method, path, body, label) => {
 
 const convPath = (convId) => `/conversations/${encodeURIComponent(convId)}`;
 
+// Tải tệp (DOCX, tệp đính kèm) từ /api/comm: { status: 'SUCCESS', blob, filename } hoặc lỗi { status, detail }
+const commDownload = async (path, label) => {
+  try {
+    const response = await fetch(`${gatewayUrl()}/api/comm${path}`, { headers: getAuthHeaders() });
+    if (!response.ok) return await parseResponse(response);
+    const disposition = response.headers.get("Content-Disposition") || "";
+    const named = /filename\*=UTF-8''([^;]+)/i.exec(disposition) || /filename="?([^";]+)"?/i.exec(disposition);
+    let filename = "iThunder-AI.docx";
+    try { if (named) filename = decodeURIComponent(named[1]); } catch { /* giữ tên mặc định */ }
+    return { status: "SUCCESS", blob: await response.blob(), filename };
+  } catch (error) {
+    console.error(`[iThunder API] Lỗi ${label}:`, error);
+    return { status: "FAIL", detail: "Không thể kết nối AI Gateway. Hãy thử lại!" };
+  }
+};
+
 export const commAPI = {
-  // { allowed, can_create_group, can_bind_ldap_group, assistant_available, default_model, storages, limits }
+  // { allowed, can_create_group, can_bind_ldap_group, can_view_archive, assistant_available, default_model, storages, limits }
   getInfo: () => commRequest("GET", "/info", undefined, "truy vấn Trao đổi trực tuyến"),
 
   // { conversations: [{ id, kind: direct|group|assistant, title, ldap_unit, metadata, member_role, unread, member_count,
@@ -1025,6 +1041,19 @@ export const commAPI = {
   },
 
   // Tải tệp đính kèm (cần JWT nên không dùng liên kết trực tiếp): trả Blob hoặc { status: "FAIL", detail }
+  // Kết thúc nhóm (người quản lý nhóm): lịch sử giữ nguyên trạng, chỉ Quản trị viên xem ở Lưu trữ nhóm
+  endConversation: (convId) => commRequest("POST", `${convPath(convId)}/end`, undefined, "kết thúc nhóm"),
+  // Xuất lịch sử ra DOCX: thành viên (hội thoại đang hoạt động) => { status, blob, filename }
+  exportConversation: (convId) => commDownload(`${convPath(convId)}/export`, "xuất lịch sử hội thoại"),
+  // Lưu trữ nhóm đã kết thúc: chỉ Quản trị viên (COMM_ARCHIVE_ROLES), chỉ đọc
+  listArchive: () => commRequest("GET", "/archive", undefined, "truy vấn Lưu trữ nhóm"),
+  // { conversation: { ..., ended_at, ended_by_name }, members: [{ user_id, user_name, member_role, joined_at, left_at }],
+  //   messages: [{ ..., content (cả tin đã xóa), deleted, deleted_at, edited_at, versions: [{ content, written_at, replaced_at }] }] }
+  getArchive: (convId) => commRequest("GET", `/archive/${encodeURIComponent(convId)}`, undefined, "truy vấn lưu trữ nhóm"),
+  exportArchive: (convId) => commDownload(`/archive/${encodeURIComponent(convId)}/export`, "xuất lưu trữ nhóm"),
+  downloadArchiveAttachment: (convId, attachmentId) =>
+    commDownload(`/archive/${encodeURIComponent(convId)}/attachments/${encodeURIComponent(attachmentId)}`, "tải tệp của lưu trữ nhóm"),
+
   downloadAttachment: async (convId, attachmentId) => {
     try {
       const response = await fetch(`${gatewayUrl()}/api/comm${convPath(convId)}/attachments/${encodeURIComponent(attachmentId)}`, {
