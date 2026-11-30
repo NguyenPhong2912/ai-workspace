@@ -6,6 +6,7 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import Markdown from '../../components/Markdown';
 import MessageActions from '../../components/MessageActions';
+import { messageHtml } from '../../components/clipboard';
 import { LocationChip, AnswerFooter } from '../../components/AnswerMeta';
 import { PROSE } from '../../components/answerFormat';
 import { AlertCircle, ArrowLeft, Bot, Check, CheckCheck, Clock, FileText, Loader2, Paperclip, Pencil, Phone, PhoneMissed, Reply, RotateCw, Send, Trash2, Users, Video, X } from 'lucide-react';
@@ -103,11 +104,11 @@ function MessageBubble({ msg, mine, showSender, replied, seen, aiConversation, o
               )}
               {questionActions && (
                 <MessageActions content={msg.content} isAsst={false} onAccent={mine} prompt=""
-                  getHtml={() => document.getElementById(bodyId)?.innerHTML} />
+                  getHtml={() => messageHtml(document.getElementById(bodyId))} />
               )}
               {answerActions && (
                 <MessageActions content={msg.content} isAsst prompt={replied && !replied.deleted ? String(replied.content || '').replace(/(^|\s)@ai\b/gi, ' ').trim() : ''}
-                  getHtml={() => document.getElementById(bodyId)?.innerHTML} />
+                  getHtml={() => messageHtml(document.getElementById(bodyId))} />
               )}
               {msg.attachments?.length > 0 && (
                 <div className={`flex flex-col gap-1 ${msg.content ? 'mt-1.5' : ''}`}>
