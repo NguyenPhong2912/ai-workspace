@@ -5,6 +5,7 @@
 import { Sparkles, Bot, Loader2, Info } from 'lucide-react';
 import Markdown from '../components/Markdown';
 import MessageActions from '../components/MessageActions';
+import { messageHtml } from '../components/clipboard';
 import { LocationChip, AnswerFooter } from '../components/AnswerMeta';
 import { PROSE, formatClock } from '../components/answerFormat';
 
@@ -58,7 +59,7 @@ export default function ChatMessages({ isLoading, messages, messagesEndRef, user
                     <Markdown>{msg.content}</Markdown>
                   </div>
                   {isComplete && (
-                    <MessageActions content={msg.content} isAsst={false} prompt="" getHtml={() => document.getElementById(bodyId)?.innerHTML} />
+                    <MessageActions content={msg.content} isAsst={false} prompt="" getHtml={() => messageHtml(document.getElementById(bodyId))} />
                   )}
                 </div>
                 {msg.at && <span className="px-1 mt-0.5 text-[10px] text-fg-subtle">{formatClock(msg.at)}</span>}
@@ -87,7 +88,7 @@ export default function ChatMessages({ isLoading, messages, messagesEndRef, user
                     <Loader2 size={12} className="animate-spin" /> {isAnswer ? 'Đang tra Kho Tri thức và soạn câu trả lời...' : 'Đang xử lý...'}
                   </span>
                 )}
-                {isComplete && <MessageActions content={msg.content} isAsst prompt={prompt} getHtml={() => document.getElementById(bodyId)?.innerHTML} />}
+                {isComplete && <MessageActions content={msg.content} isAsst prompt={prompt} getHtml={() => messageHtml(document.getElementById(bodyId))} />}
               </div>
               {isAnswer ? <AnswerFooter meta={meta} at={msg.at} />
                 : msg.at && <span className="px-1 mt-0.5 text-[10px] text-fg-subtle">{formatClock(msg.at)}</span>}

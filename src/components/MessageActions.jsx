@@ -6,37 +6,7 @@
 import React, { useState } from 'react';
 import { Copy, Check, FileDown, Loader2, CircleAlert } from 'lucide-react';
 import iThunderAPI from '../services/api';
-
-// navigator.clipboard chỉ có ở ngữ cảnh an toàn (HTTPS, localhost); AI Gateway On-Premise mở bằng http://<IP nội bộ>
-// phải dùng cách cũ là chọn một <textarea> ẩn rồi gọi execCommand('copy').
-const legacyCopy = (text) => {
-  const area = document.createElement('textarea');
-  area.value = text;
-  area.setAttribute('readonly', '');
-  area.style.cssText = 'position:fixed;top:0;left:0;opacity:0;pointer-events:none';
-  document.body.appendChild(area);
-  area.select();
-  try { return document.execCommand('copy'); } catch { return false; } finally { area.remove(); }
-};
-
-// Chép cả hai dạng: văn bản thô (Markdown) cho ô nhập Prompt, trình soạn mã...; HTML đã dựng cho Word, Email để
-// giữ tiêu đề, bảng, chữ đậm. Trình duyệt không hỗ trợ ClipboardItem thì chỉ chép văn bản thô.
-const copyMessage = async (text, html) => {
-  if (navigator.clipboard && window.isSecureContext) {
-    try {
-      if (html && window.ClipboardItem) {
-        await navigator.clipboard.write([new ClipboardItem({
-          'text/plain': new Blob([text], { type: 'text/plain' }),
-          'text/html': new Blob([html], { type: 'text/html' }),
-        })]);
-      } else {
-        await navigator.clipboard.writeText(text);
-      }
-      return true;
-    } catch { /* Bị từ chối quyền hoặc cửa sổ mất tiêu điểm: thử cách cũ */ }
-  }
-  return legacyCopy(text);
-};
+import { copyText } from './clipboard';
 
 // Tên văn bản lấy từ dòng đầu của Prompt đã sinh ra câu trả lời
 const titleFrom = (prompt) => (prompt || '').split('\n')[0].replace(/[#*_`>]/g, '').trim().slice(0, 80);
@@ -66,7 +36,7 @@ export default function MessageActions({ content, isAsst, prompt, getHtml, onAcc
   const [saveError, setSaveError] = useState('');
 
   const copy = async () => {
-    const ok = await copyMessage(content, getHtml?.());
+    const ok = await copyText(content, getHtml?.());
     setCopied(ok ? 'ok' : 'fail');
     setTimeout(() => setCopied(null), 1800);
   };

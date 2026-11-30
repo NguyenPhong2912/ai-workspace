@@ -66,6 +66,32 @@
   --text-subtle: #64748b;
 }
 
+/* --- KHUNG MÃ NGUỒN (src/components/CodeBlock.jsx) và màu cú pháp highlight.js ---
+   Màu kiểm tra tương phản trên nền khung (sáng #f8fafc, tối #0b1220), không phụ thuộc màu bong bóng tin nhắn. */
+:root {
+  --code-bg: #f8fafc; --code-bar: #eef2f7; --code-border: #dbe3ec; --code-hover: rgba(15, 23, 42, 0.05);
+  --code-fg: #1e293b; --code-muted: #64748b;
+  --hl-keyword: #a626a4; --hl-string: #2e7d32; --hl-number: #b45309; --hl-comment: #6b7280; --hl-title: #1d4ed8;
+  --hl-attr: #0e7490; --hl-meta: #9333ea; --hl-deletion: #b91c1c; --hl-addition: #15803d;
+}
+.dark {
+  --code-bg: #0b1220; --code-bar: #111a2b; --code-border: #1e293b; --code-hover: rgba(255, 255, 255, 0.05);
+  --code-fg: #e2e8f0; --code-muted: #94a3b8;
+  --hl-keyword: #c792ea; --hl-string: #a5d6a7; --hl-number: #f9c97c; --hl-comment: #8b98ab; --hl-title: #82aaff;
+  --hl-attr: #7fdbca; --hl-meta: #d6a8ff; --hl-deletion: #ff8a8a; --hl-addition: #9be59b;
+}
+.hljs-keyword, .hljs-selector-tag, .hljs-built_in, .hljs-type, .hljs-literal { color: var(--hl-keyword); }
+.hljs-string, .hljs-regexp, .hljs-char.escape_ { color: var(--hl-string); }
+.hljs-number, .hljs-symbol, .hljs-bullet, .hljs-variable.constant_ { color: var(--hl-number); }
+.hljs-comment, .hljs-quote { color: var(--hl-comment); font-style: italic; }
+.hljs-title, .hljs-title.function_, .hljs-title.class_, .hljs-section, .hljs-name { color: var(--hl-title); }
+.hljs-attr, .hljs-attribute, .hljs-property, .hljs-selector-class, .hljs-selector-id, .hljs-variable, .hljs-template-variable { color: var(--hl-attr); }
+.hljs-meta, .hljs-doctag, .hljs-tag { color: var(--hl-meta); }
+.hljs-deletion { color: var(--hl-deletion); }
+.hljs-addition { color: var(--hl-addition); }
+.hljs-emphasis { font-style: italic; }
+.hljs-strong { font-weight: 700; }
+
 /* Biểu đồ AI Tokens: On-Premise (xanh) và On-Clouds (cam), đã kiểm tra tương phản và mù màu trên nền sáng #ffffff, tối #0a121e */
 :root { --series-onpremise: #2a78d6; --series-onclouds: #eb6834; }
 .dark { --series-onpremise: #3987e5; --series-onclouds: #d95926; }
